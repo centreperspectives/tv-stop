@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TV STOP</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon-precomposed.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TV STOP">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fff4e0">
+<style>
+/* VOICE: tendre, joyeux, très lisible pour un enfant de 4 ans
+   IDEA: une page de livre d'images / un dessin animé du salon
+   PICTURE: le salon (TV + enfant sur le canapé) qui change selon la réaction
+   COLOUR and TYPE: mur jaune soleil, canapé corail, bleu ciel ; Fredoka arrondie
+   LAYOUT: scène en grand, à côté « La prochaine fois » + boutons du parent */
+:root{color-scheme:light dark;--bg:light-dark(#fff4e0,#1d1830);--ink:light-dark(#2b2140,#f6efe3);--card:light-dark(#ffffff,#2a2342);--soft:light-dark(#6b5f80,#c9bfdc);--red:#d62828;--green:#2a9d8f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:max(clamp(14px,3vw,32px),env(safe-area-inset-top)) max(4vw,14px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(4vw,14px,env(safe-area-inset-left))}
+html,body{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+h1 b{color:var(--red)}
+.tools{display:flex;gap:8px}
+.ico{width:48px;height:48px;border-radius:50%;border:0;background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.ico svg{width:24px;height:24px}
+.ico[aria-pressed=false] .on,.ico[aria-pressed=true] .off{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px;align-items:start}
+.scene{border-radius:28px;overflow:hidden;box-shadow:0 10px 30px rgba(43,33,64,.18);background:#ffd98a}
+.scene svg{display:block;width:100%;height:auto}
+.side{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border-radius:24px;padding:18px 20px;text-align:center;box-shadow:0 4px 16px rgba(43,33,64,.08)}
+.card h2{margin:0 0 6px;font-size:22px;font-weight:600;color:var(--soft)}
+#next svg{width:min(260px,100%);height:auto;display:block;margin:0 auto}
+#msgT{font-size:32px;font-weight:700;margin:6px 0 2px;line-height:1.1}
+#msg{margin:0;font-size:18px;color:var(--soft)}
+body[data-state=calm] #msgT{color:var(--green)}body[data-state=angry] #msgT{color:var(--red)}
+.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.7);opacity:.3}100%{transform:scale(1);opacity:1}}
+.panel p{margin:0 0 12px;font-size:17px;color:var(--soft)}
+.stopb{width:168px;height:168px;margin:4px auto 10px;display:block;border:0;padding:0;cursor:pointer;background:none;border-radius:50%}
+.stopb svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 0 rgba(0,0,0,.18))}
+.stopb:active{transform:scale(.95)}
+.stopb:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+.playb{border:0;border-radius:28px;background:#2a9d8f;color:#fff;font:700 24px ui-rounded,system-ui,sans-serif;min-height:120px;width:100%;max-width:320px;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;gap:14px;cursor:pointer;box-shadow:0 6px 0 #1f776c}
+.playb svg{width:54px;height:54px}.playb:active{transform:translateY(4px);box-shadow:0 2px 0 #1f776c}
+.playb:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ch{border:0;border-radius:20px;min-height:132px;padding:12px 8px;color:#fff;font:600 20px ui-rounded,system-ui,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.ch svg{width:64px;height:64px}
+.ch.calm{background:var(--green)}.ch.angry{background:var(--red)}
+.ch:active,.btn:active{transform:translateY(2px)}
+.ch:focus-visible,.btn:focus-visible,.ico:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{border:0;border-radius:999px;min-height:52px;padding:0 24px;font:600 19px ui-rounded,system-ui,sans-serif;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+/* animations de la scène */
+.bob,.hop,.tw{transform-box:fill-box;transform-origin:center}
+.bob{animation:bob 2.4s ease-in-out infinite}
+.hop{animation:hop .9s ease-in-out infinite}
+.tw{animation:tw 1.2s ease-in-out infinite}.tw:nth-of-type(2){animation-delay:.4s}.tw:nth-of-type(3){animation-delay:.8s}
+@keyframes bob{50%{transform:translateY(8px)}}
+@keyframes hop{50%{transform:translateY(-16px)}}
+@keyframes tw{50%{transform:scale(.4) rotate(30deg);opacity:.5}}
+#head{transform-box:view-box;transform-origin:560px 240px}
+body[data-state=angry] #head{animation:shake .22s linear infinite}
+@keyframes shake{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+.stopsign{transform-box:fill-box;transform-origin:center;animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}h1{font-size:clamp(24px,7vw,34px)}
+  body[data-state=start] #next,body[data-state=watch] #next,body[data-state=stop] #next{display:none}
+  #next svg{width:min(200px,70%)}#msgT{font-size:28px}.stopb{width:150px;height:150px}.grid,.side{gap:14px}}
+</style>
+</head>
+<body data-state="watch">
+<div class="wrap">
+<header>
+  <h1>Le moment du <b>STOP</b></h1>
+  <div class="tools">
+    <button class="ico" id="music" aria-pressed="true" title="Musique : activée" aria-label="Musique">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17V5l11-2v12"/><circle cx="6.5" cy="17.5" r="2.8" fill="currentColor"/><circle cx="17.5" cy="15.5" r="2.8" fill="currentColor"/><path class="off" d="M3 3l18 18"/></svg>
+    </button>
+    <button class="ico" id="voice" aria-pressed="true" title="Voix : activée" aria-label="Voix">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg>
+    </button>
+    <button class="ico" id="full" title="Plein écran" aria-label="Plein écran">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="grid">
+  <div class="scene">
+    <svg viewBox="0 0 800 500" role="img" aria-label="Un enfant regarde la télévision sur le canapé">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc8ff"/><stop offset="1" stop-color="#d8f1ff"/></linearGradient>
+        <clipPath id="scr"><rect x="66" y="136" width="198" height="136" rx="10"/></clipPath>
+        <path id="star" d="M0-14 4-4 14-4 6 3 9 14 0 7-9 14-6 3-14-4-4-4Z"/>
+      </defs>
+      <!-- pièce -->
+      <rect width="800" height="500" fill="#ffd98a"/>
+      <g fill="#ffcf73" opacity=".7"><circle cx="90" cy="60" r="10"/><circle cx="300" cy="40" r="7"/><circle cx="480" cy="80" r="9"/><circle cx="220" cy="90" r="5"/><circle cx="420" cy="30" r="5"/></g>
+      <rect y="340" width="800" height="62" fill="#f3bf5f"/><rect y="338" width="800" height="6" fill="#e0a94a"/>
+      <rect y="400" width="800" height="100" fill="#c98a5a"/>
+      <g stroke="#b5764a" stroke-width="3"><path d="M0 435H800M0 470H800M120 400v35M330 435v35M520 400v35M690 435v35M240 470v30M610 470v30"/></g>
+      <ellipse cx="450" cy="455" rx="300" ry="32" fill="#9b8cff" opacity=".55"/>
+      <!-- fenêtre -->
+      <rect x="600" y="50" width="150" height="130" rx="10" fill="url(#sky)" stroke="#fff" stroke-width="10"/>
+      <path d="M675 50v130M600 115h150" stroke="#fff" stroke-width="7"/>
+      <g fill="#fff"><circle cx="628" cy="88" r="11"/><circle cx="642" cy="82" r="14"/><circle cx="656" cy="90" r="10"/></g>
+      <circle cx="722" cy="80" r="14" fill="#ffd23f"/>
+      <!-- meuble + TV -->
+      <rect x="40" y="300" width="250" height="100" rx="12" fill="#8a5a3c"/>
+      <rect x="54" y="316" width="104" height="70" rx="8" fill="#9c6a48"/><rect x="172" y="316" width="104" height="70" rx="8" fill="#9c6a48"/>
+      <circle cx="146" cy="351" r="5" fill="#ffd98a"/><circle cx="184" cy="351" r="5" fill="#ffd98a"/>
+      <rect x="150" y="286" width="30" height="16" fill="#2b2140"/>
+      <rect x="50" y="120" width="230" height="168" rx="20" fill="#2b2140"/>
+      <g clip-path="url(#scr)">
+        <g data-show="watch">
+          <rect x="66" y="136" width="198" height="136" fill="url(#sky)"/>
+          <circle class="bob" cx="226" cy="168" r="17" fill="#ffd23f"/>
+          <g fill="none" stroke-width="7" opacity=".85"><path d="M80 262a70 70 0 0 1 140 0" stroke="#ff6b6b"/><path d="M90 262a60 60 0 0 1 120 0" stroke="#ffd23f"/><path d="M100 262a50 50 0 0 1 100 0" stroke="#4cbf6a"/></g>
+          <ellipse cx="110" cy="285" rx="110" ry="40" fill="#6bd16b"/><ellipse cx="240" cy="290" rx="90" ry="36" fill="#4cbf6a"/>
+          <g class="hop"><ellipse cx="160" cy="236" rx="22" ry="20" fill="#ff6fb5"/><circle cx="153" cy="232" r="4" fill="#2b2140"/><circle cx="167" cy="232" r="4" fill="#2b2140"/><path d="M152 242q8 7 16 0" stroke="#2b2140" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+        </g>
+        <g data-show="start stop calm angry">
+          <rect x="66" y="136" width="198" height="136" fill="#15121f"/>
+          <path d="M90 150l40 0-60 60z" fill="#fff" opacity=".07"/>
+        </g>
+      </g>
+      <circle cx="258" cy="280" r="3" fill="#ff6b6b" data-show="start stop calm angry"/>
+      <circle cx="258" cy="280" r="3" fill="#6bd16b" data-show="watch"/>
+      <polygon data-show="watch" points="266,150 266,266 480,310 480,190" fill="#fff" opacity=".22"/>
+      <!-- panneau STOP -->
+      <g class="stopsign" data-show="stop">
+        <polygon points="450.8,131.1 421.1,160.8 378.9,160.8 349.2,131.1 349.2,88.9 378.9,59.2 421.1,59.2 450.8,88.9" fill="#e63946" stroke="#fff" stroke-width="6"/>
+        <text x="400" y="121" text-anchor="middle" font-family="ui-rounded,system-ui,sans-serif" font-weight="700" font-size="31" fill="#fff">STOP</text>
+      </g>
+      <!-- canapé -->
+      <rect x="360" y="236" width="400" height="124" rx="40" fill="#ff7a6b"/>
+      <path d="M560 250v80" stroke="#e8604f" stroke-width="4"/>
+      <!-- enfant : buste -->
+      <rect x="548" y="276" width="24" height="22" fill="#f2bf93"/>
+      <rect x="514" y="288" width="92" height="76" rx="32" fill="#3aa0ff"/>
+      <path d="M545 292q15 12 30 0" stroke="#fff" stroke-width="4" fill="none" opacity=".7"/>
+      <rect x="350" y="338" width="420" height="62" rx="22" fill="#e8604f"/>
+      <rect x="380" y="398" width="16" height="16" rx="4" fill="#8a5a3c"/><rect x="724" y="398" width="16" height="16" rx="4" fill="#8a5a3c"/>
+      <rect x="335" y="282" width="56" height="118" rx="26" fill="#ff8a7b"/><rect x="729" y="282" width="56" height="118" rx="26" fill="#ff8a7b"/>
+      <!-- jambes -->
+      <rect x="518" y="340" width="84" height="34" rx="14" fill="#2b2140"/>
+      <rect x="530" y="366" width="22" height="42" rx="10" fill="#f6c9a0"/><rect x="568" y="366" width="22" height="42" rx="10" fill="#f6c9a0"/>
+      <ellipse cx="539" cy="411" rx="19" ry="9" fill="#e63946"/><ellipse cx="581" cy="411" rx="19" ry="9" fill="#e63946"/>
+      <!-- bras -->
+      <g data-show="start watch stop calm" fill="none" stroke-linecap="round">
+        <path d="M524 306q-26 22 6 42M596 306q26 22-6 42" stroke="#3aa0ff" stroke-width="22"/>
+        <path d="M512 324q-4 16 18 24M608 324q4 16-18 24" stroke="#f6c9a0" stroke-width="17"/>
+      </g>
+      <g data-show="angry" stroke-linecap="round" fill="none">
+        <path d="M524 306q-30-6-36-46M596 306q30-6 36-46" stroke="#f6c9a0" stroke-width="17"/>
+        <path d="M524 306q-14-2-22-12M596 306q14-2 22-12" stroke="#3aa0ff" stroke-width="22"/>
+        <circle cx="487" cy="254" r="14" fill="#f6c9a0" stroke="none"/><circle cx="633" cy="254" r="14" fill="#f6c9a0" stroke="none"/>
+      </g>
+      <!-- tête -->
+      <g id="head">
+        <circle cx="497" cy="236" r="13" fill="#f2bf93"/><circle cx="623" cy="236" r="13" fill="#f2bf93"/>
+        <circle cx="560" cy="228" r="64" fill="#f6c9a0"/>
+        <circle data-show="angry" cx="560" cy="228" r="64" fill="#ff3b3b" opacity=".38"/>
+        <path d="M497 214q2-56 63-58q64 2 64 58q-14-26-40-24q-14-12-28 0q-26-8-44 8q-10 4-15 16z" fill="#5a3a22"/>
+        <g data-show="watch">
+          <ellipse cx="537" cy="232" rx="11" ry="13" fill="#fff"/><ellipse cx="583" cy="232" rx="11" ry="13" fill="#fff"/>
+          <circle cx="530" cy="234" r="6.5" fill="#2b2140"/><circle cx="576" cy="234" r="6.5" fill="#2b2140"/>
+          <path d="M546 258q14 16 28 0z" fill="#8b2b3b"/>
+        </g>
+        <g data-show="start stop">
+          <ellipse cx="537" cy="232" rx="11" ry="13" fill="#fff"/><ellipse cx="583" cy="232" rx="11" ry="13" fill="#fff"/>
+          <circle cx="537" cy="234" r="6.5" fill="#2b2140"/><circle cx="583" cy="234" r="6.5" fill="#2b2140"/>
+          <path d="M549 265h22" stroke="#2b2140" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <g data-show="calm" fill="none" stroke="#2b2140" stroke-width="4.5" stroke-linecap="round">
+          <path d="M526 236q11-12 22 0M572 236q11-12 22 0"/>
+          <ellipse cx="519" cy="256" rx="11" ry="7" fill="#ff8fa3" stroke="none" opacity=".75"/><ellipse cx="601" cy="256" rx="11" ry="7" fill="#ff8fa3" stroke="none" opacity=".75"/>
+          <path d="M540 257q20 22 40 0" stroke-width="5"/>
+        </g>
+        <g data-show="angry">
+          <path d="M522 212l28 12M598 212l-28 12" stroke="#2b2140" stroke-width="7" stroke-linecap="round"/>
+          <ellipse cx="537" cy="236" rx="9" ry="8" fill="#fff"/><ellipse cx="583" cy="236" rx="9" ry="8" fill="#fff"/>
+          <circle cx="537" cy="237" r="4" fill="#2b2140"/><circle cx="583" cy="237" r="4" fill="#2b2140"/>
+          <ellipse cx="560" cy="268" rx="21" ry="17" fill="#6b1020"/>
+          <rect x="546" y="252" width="28" height="6" rx="2" fill="#fff"/>
+          <ellipse cx="560" cy="279" rx="11" ry="5.5" fill="#ff6b81"/>
+        </g>
+      </g>
+      <g data-show="angry" stroke="#d62828" stroke-width="7" stroke-linecap="round">
+        <path d="M466 186l-24-14M458 228h-28M466 270l-24 14M654 186l24-14M662 228h28M654 270l24 14"/>
+      </g>
+      <g data-show="calm" fill="#fff" stroke="#ffb703" stroke-width="2">
+        <use class="tw" href="#star" x="460" y="190"/><use class="tw" href="#star" x="662" y="168"/><use class="tw" href="#star" x="672" y="270"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="side">
+    <section class="card" id="next" aria-live="polite">
+      <h2>La prochaine fois</h2>
+      <svg viewBox="0 0 240 200" aria-hidden="true">
+        <defs><linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc8ff"/><stop offset="1" stop-color="#d8f1ff"/></linearGradient></defs>
+        <rect x="105" y="158" width="30" height="16" fill="#2b2140"/><rect x="78" y="170" width="84" height="12" rx="6" fill="#2b2140"/>
+        <rect x="20" y="20" width="200" height="142" rx="18" fill="#2b2140"/>
+        <g data-show="start watch stop"><rect x="34" y="34" width="172" height="114" rx="10" fill="#4a3f6b"/><text x="120" y="118" text-anchor="middle" font-family="ui-rounded,system-ui,sans-serif" font-weight="700" font-size="74" fill="#fff">?</text></g>
+        <g data-show="calm">
+          <rect x="34" y="34" width="172" height="114" rx="10" fill="url(#sky2)"/>
+          <use href="#star" transform="translate(120 82) scale(2.6)" fill="#ffd23f" stroke="#f4a300" stroke-width="1"/>
+          <rect x="62" y="118" width="116" height="24" rx="8" fill="#2a9d8f"/>
+          <text x="120" y="136" text-anchor="middle" font-family="ui-rounded,system-ui,sans-serif" font-weight="700" font-size="15" fill="#fff">NOUVEAU</text>
+          <g fill="#ffd23f"><use class="tw" href="#star" x="14" y="24"/><use class="tw" href="#star" x="226" y="40"/><use class="tw" href="#star" x="222" y="160"/></g>
+        </g>
+        <g data-show="angry">
+          <rect x="34" y="34" width="172" height="114" rx="10" fill="#15121f"/>
+          <circle cx="120" cy="96" r="82" fill="none" stroke="#d62828" stroke-width="15"/>
+          <path d="M62 154L178 38" stroke="#d62828" stroke-width="15" stroke-linecap="round"/>
+        </g>
+      </svg>
+      <p id="msgT"></p>
+      <p id="msg"></p>
+    </section>
+
+    <section class="card panel">
+      <div data-show="start">
+        <p>C'est l'heure du dessin animé !</p>
+        <button class="playb" id="play"><svg viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="25" fill="#fff"/><path d="M22 16l17 11-17 11z" fill="#2a9d8f"/></svg>Allumer la télé</button>
+      </div>
+      <div data-show="watch">
+        <p>Quand tu dis « stop », appuie ici.</p>
+        <button class="stopb" id="stop" aria-label="Stop"><svg viewBox="0 0 120 120" aria-hidden="true"><polygon points="110.8,81.1 81.1,110.8 38.9,110.8 9.2,81.1 9.2,38.9 38.9,9.2 81.1,9.2 110.8,38.9" fill="#e63946" stroke="#fff" stroke-width="6"/><polygon points="110.8,81.1 81.1,110.8 38.9,110.8 9.2,81.1 9.2,38.9 38.9,9.2 81.1,9.2 110.8,38.9" fill="none" stroke="#e63946" stroke-width="2" transform="translate(60 60) scale(1.05) translate(-60 -60)"/><text x="60" y="71" text-anchor="middle" font-family="ui-rounded,system-ui,sans-serif" font-weight="700" font-size="31" fill="#fff">STOP</text></svg></button>
+      </div>
+      <div data-show="stop">
+        <p>Comment a-t-il réagi ?</p>
+        <div class="choices">
+          <button class="ch calm" data-go="calm">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#f6c9a0"/><g fill="none" stroke="#2b2140" stroke-width="3.5" stroke-linecap="round"><path d="M18 30q5-6 10 0M36 30q5-6 10 0M20 40q12 12 24 0"/></g></svg>
+            Calme
+          </button>
+          <button class="ch angry" data-go="angry">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#ff9a86"/><path d="M16 20l12 6M48 20l-12 6" stroke="#2b2140" stroke-width="4" stroke-linecap="round"/><circle cx="23" cy="31" r="3" fill="#2b2140"/><circle cx="41" cy="31" r="3" fill="#2b2140"/><ellipse cx="32" cy="45" rx="9" ry="7" fill="#6b1020"/></svg>
+            Fâché
+          </button>
+        </div>
+      </div>
+      <div data-show="calm angry">
+        <div class="row">
+          <button class="btn" id="again">Recommencer</button>
+          <button class="btn ghost" id="fix">Corriger</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</div>
+
+<script>
+{
+  const T = {
+    start: ['', 'Quand papa ou maman dit STOP, on reste calme.', ''],
+    watch: ['', 'Quand papa ou maman dit STOP, on reste calme.', ''],
+    stop:  ['Stop !', 'On éteint la télé.', 'Stop ! On éteint la télé.'],
+    calm:  ['Bravo !', 'Tu es resté calme. Tu auras un nouveau dessin animé !', 'Bravo ! Tu es resté calme. La prochaine fois, tu auras un nouveau dessin animé !'],
+    angry: ['Oh non…', 'Tu t’es fâché. Pas de dessin animé. On réessaiera de rester calme.', 'Oh non. Tu t’es fâché. La prochaine fois, pas de dessin animé. On réessaiera de rester calme.']
+  };
+  const els = document.querySelectorAll('[data-show]');
+  const next = document.getElementById('next');
+  const voiceBtn = document.getElementById('voice');
+  const musicBtn = document.getElementById('music');
+  let voiceOn = true, musicOn = true, speakTimer = 0;
+  try { voiceOn = localStorage.getItem('tvstop-voice') !== 'off'; musicOn = localStorage.getItem('tvstop-music') !== 'off'; } catch (e) {}
+
+  /* ---------- Musique (synthétisée, compositions originales) ---------- */
+  let ctx = null, master = null, loopBus = null, loopTimer = 0, nextBar = 0, barNo = 0;
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  function audio() {
+    try {
+      if (!ctx) {
+        if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) {} }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+        master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination);
+      }
+      if (ctx.state !== 'running') ctx.resume();
+      return ctx;
+    } catch (e) { return null; }
+  }
+
+  function note(dest, t, midi, dur, o) {
+    o = o || {};
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = o.type || 'triangle';
+    osc.frequency.setValueAtTime(hz(midi), t);
+    if (o.slide) osc.frequency.linearRampToValueAtTime(hz(midi + o.slide), t + dur);
+    if (o.vib) {
+      const lfo = ctx.createOscillator(), lg = ctx.createGain();
+      lfo.frequency.value = 6; lg.gain.value = hz(midi) * 0.02 * o.vib;
+      lfo.connect(lg); lg.connect(osc.frequency); lfo.start(t + 0.1); lfo.stop(t + dur + 0.3);
+    }
+    const v = o.vol || 0.15, a = o.attack || 0.01, r = o.release || 0.08;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(v, t + a);
+    g.gain.setValueAtTime(v, t + Math.max(a, dur - r));
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    osc.connect(g);
+    if (o.lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; g.connect(f); f.connect(dest); }
+    else g.connect(dest);
+    osc.start(t); osc.stop(t + dur + 0.05);
+  }
+
+  // Musique d'accueil : petite bossa d'ascenseur, 8 mesures en boucle
+  const BEAT = 60 / 112, BAR = BEAT * 4;
+  const N = {B4:71,C5:72,Cs5:73,D5:74,E5:76,F5:77,G5:79,A5:81,B5:83,C6:84};
+  const MEL = [
+    [[N.E5,0,1],[N.G5,1,.5],[N.A5,1.5,.5],[N.G5,2,1],[N.E5,3,1]],
+    [[N.C5,0,1.5],[N.D5,1.5,.5],[N.E5,2,1],[N.C5,3,1]],
+    [[N.F5,0,1],[N.A5,1,.5],[N.G5,1.5,.5],[N.F5,2,.5],[N.E5,2.5,.5],[N.D5,3,1]],
+    [[N.B4,0,1],[N.D5,1,1],[N.G5,2,2]],
+    [[N.E5,0,.5],[N.F5,.5,.5],[N.G5,1,1],[N.C6,2,1],[N.B5,3,.5],[N.A5,3.5,.5]],
+    [[N.G5,0,1],[N.Cs5,1,.5],[N.E5,1.5,.5],[N.A5,2,2]],
+    [[N.F5,0,1],[N.E5,1,.5],[N.D5,1.5,.5],[N.B4,2,.5],[N.D5,2.5,.5],[N.F5,3,1]],
+    [[N.E5,0,1],[N.D5,1,.5],[N.C5,1.5,2.5]]
+  ];
+  // [accord, basse fondamentale, quinte] par demi-mesure
+  const HAR = [
+    [[60,64,67,71],48,55],[[60,64,67,71],48,55],
+    [[57,60,64,67],45,52],[[57,60,64,67],45,52],
+    [[57,60,62,65],50,57],[[57,60,62,65],50,57],
+    [[59,62,65,67],43,50],[[59,62,65,67],43,50],
+    [[60,64,67,71],48,55],[[60,64,67,71],48,55],
+    [[57,61,64,67],45,52],[[57,61,64,67],45,52],
+    [[57,60,62,65],50,57],[[59,62,65,67],43,50],
+    [[60,64,67,69],48,55],[[60,64,67,69],48,55]
+  ];
+
+  function scheduleBar(b, t) {
+    for (const [m, st, d] of MEL[b]) note(loopBus, t + st * BEAT, m, d * BEAT * 0.95, {type:'sine', vol:.16, attack:.02, release:.12});
+    for (let h = 0; h < 2; h++) {
+      const [ch, root, fifth] = HAR[b * 2 + h], ht = t + h * 2 * BEAT;
+      note(loopBus, ht, root, BEAT * 1.4, {type:'triangle', vol:.2, release:.15});
+      note(loopBus, ht + 1.5 * BEAT, fifth, BEAT * .45, {type:'triangle', vol:.16});
+      for (const c of ch) note(loopBus, ht + 1 * BEAT, c, BEAT * .4, {type:'sine', vol:.035, release:.15});
+    }
+    note(loopBus, t + 3.5 * BEAT, 96, 0.04, {type:'square', vol:.012, lp:6000}); // petit « tchik »
+  }
+
+  function startLoop() {
+    if (!musicOn || !audio()) return;
+    stopLoop(true);
+    loopBus = ctx.createGain(); loopBus.gain.value = 1; loopBus.connect(master);
+    nextBar = ctx.currentTime + 0.1; barNo = 0;
+    const tick = () => { while (nextBar < ctx.currentTime + 0.4) { scheduleBar(barNo % 8, nextBar); nextBar += BAR; barNo++; } };
+    tick(); loopTimer = setInterval(tick, 80);
+  }
+
+  function stopLoop(now) {
+    clearInterval(loopTimer); loopTimer = 0;
+    if (loopBus && ctx) {
+      const b = loopBus; loopBus = null;
+      try { b.gain.cancelScheduledValues(ctx.currentTime); b.gain.setValueAtTime(b.gain.value, ctx.currentTime); b.gain.linearRampToValueAtTime(0, ctx.currentTime + (now ? 0.05 : 0.35)); } catch (e) {}
+      setTimeout(() => { try { b.disconnect(); } catch (e) {} }, 600);
+    }
+  }
+
+  function sfx(list) { // list: [temps, midi, durée, options]
+    if (!musicOn || !audio()) return;
+    const t0 = ctx.currentTime + 0.05;
+    for (const [st, m, d, o] of list) note(master, t0 + st, m, d, o);
+  }
+
+  const SQ = {type:'square', vol:.07, lp:3500};
+  function playStop() { sfx([[0, 81, .14, SQ], [.18, 76, .26, SQ]]); }
+
+  function playWin() { // fanfare de victoire, style jeu vidéo
+    const L = [];
+    [72,76,79,84].forEach((m, i) => L.push([i * .09, m, .1, SQ]));
+    L.push([.36, 88, .2, SQ], [.62, 86, .12, SQ], [.76, 88, .12, SQ], [.9, 91, .55, Object.assign({vib:.6}, SQ)]);
+    [72,76,79].forEach(m => L.push([1.5, m, .9, {type:'square', vol:.045, lp:3000}]));
+    L.push([1.5, 84, .9, {type:'triangle', vol:.12}], [1.5, 48, .9, {type:'triangle', vol:.2}]);
+    [0, .36, .9].forEach(st => L.push([st, 48, .25, {type:'triangle', vol:.18}]));
+    [96,100,103,108].forEach((m, i) => L.push([1.55 + i * .07, m, .08, {type:'sine', vol:.05}]));
+    sfx(L);
+    return 2500;
+  }
+
+  function playLose() { // petite mélodie de défaite qui descend
+    const S = {type:'square', vol:.07, lp:1800};
+    sfx([
+      [0, 64, .32, S], [.38, 63, .32, S], [.76, 62, .32, S],
+      [1.14, 61, 1.1, Object.assign({}, S, {slide:-2, vib:1, release:.4})],
+      [0, 40, .32, {type:'triangle', vol:.16}], [.38, 39, .32, {type:'triangle', vol:.16}],
+      [.76, 38, .32, {type:'triangle', vol:.16}], [1.14, 37, 1.1, {type:'triangle', vol:.16, slide:-2, release:.4}]
+    ]);
+    return 2400;
+  }
+
+  /* ---------- Voix ---------- */
+  function speak(text, delay) {
+    clearTimeout(speakTimer);
+    if (!voiceOn || !text || !('speechSynthesis' in window)) return;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    speakTimer = setTimeout(() => {
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'fr-FR'; u.rate = 0.9; u.pitch = 1.1;
+        const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.toLowerCase().startsWith('fr'));
+        if (v) u.voice = v;
+        speechSynthesis.speak(u);
+      } catch (e) {}
+    }, delay || 0);
+  }
+
+  /* ---------- États ---------- */
+  function setState(s, quiet) {
+    document.body.dataset.state = s;
+    els.forEach(el => { el.style.display = el.dataset.show.split(' ').includes(s) ? '' : 'none'; });
+    document.getElementById('msgT').textContent = T[s][0];
+    document.getElementById('msg').textContent = T[s][1];
+    if (s === 'calm' || s === 'angry') { next.classList.remove('pop'); void next.offsetWidth; next.classList.add('pop'); }
+    if (s === 'watch') startLoop(); else stopLoop();
+    if (quiet) { clearTimeout(speakTimer); try { speechSynthesis.cancel(); } catch (e) {} return; }
+    let wait = 0;
+    if (s === 'stop') { playStop(); wait = musicOn ? 450 : 0; }
+    if (s === 'calm') wait = musicOn ? playWin() : 0;
+    if (s === 'angry') wait = musicOn ? playLose() : 0;
+    speak(T[s][2], wait);
+  }
+
+  function paint() {
+    voiceBtn.setAttribute('aria-pressed', String(voiceOn));
+    voiceBtn.title = voiceOn ? 'Voix : activée' : 'Voix : coupée';
+    musicBtn.setAttribute('aria-pressed', String(musicOn));
+    musicBtn.title = musicOn ? 'Musique : activée' : 'Musique : coupée';
+  }
+  function save(k, v) { try { localStorage.setItem(k, v ? 'on' : 'off'); } catch (e) {} }
+
+  document.getElementById('play').addEventListener('click', () => { audio(); setState('watch'); });
+  document.getElementById('stop').addEventListener('click', () => setState('stop'));
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => setState(b.dataset.go)));
+  document.getElementById('again').addEventListener('click', () => setState('watch'));
+  document.getElementById('fix').addEventListener('click', () => setState('stop', true));
+  voiceBtn.addEventListener('click', () => {
+    voiceOn = !voiceOn; paint(); save('tvstop-voice', voiceOn);
+    if (!voiceOn) { clearTimeout(speakTimer); try { speechSynthesis.cancel(); } catch (e) {} }
+  });
+  musicBtn.addEventListener('click', () => {
+    musicOn = !musicOn; paint(); save('tvstop-music', musicOn);
+    if (musicOn && document.body.dataset.state === 'watch') startLoop(); else if (!musicOn) stopLoop();
+  });
+  document.getElementById('full').addEventListener('click', () => {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen().catch(() => {});
+    } catch (e) {}
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) { stopLoop(true); try { ctx.suspend(); } catch (e) {} }
+    else { try { ctx.resume(); } catch (e) {} if (document.body.dataset.state === 'watch') startLoop(); }
+  });
+  if ('speechSynthesis' in window) try { speechSynthesis.getVoices(); } catch (e) {}
+
+  const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  if (standalone || !document.fullscreenEnabled) document.getElementById('full').style.display = 'none';
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+  paint();
+  setState('start', true);
+}
+</script>
+</body>
+</html>
